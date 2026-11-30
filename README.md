@@ -52,17 +52,17 @@ Paths to data, models and results can be set with command line flags or in a `.e
 
 ## Data
 
-The scripts read [zea format](https://zea.readthedocs.io/en/latest/data-acquisition.html) hdf5 files, each containing a 3D image sequence: `data/image/values` of shape `(frames, depth, azimuth, elevation)` with the Cartesian position of every sample in `data/image/coordinates` (see [data.py](data.py)). Volumes on the polar (frustum) acquisition grid are scan-converted for plotting using these coordinates.
+The scripts read [zea format](https://zea.readthedocs.io/en/latest/data-acquisition.html) hdf5 files, each containing a 3D image sequence: `data/image/values` of shape `(frames, depth, azimuth, elevation)` with the Cartesian position of every sample in `data/image/coordinates` (see [data.py](data.py)). Volumes on the polar (frustum) acquisition grid are scan-converted for plotting using these coordinates. A different group in `data/` can be selected with `--image-key` (e.g. `--image-key image_polar` reads `data/image_polar/values`).
 
-Organize your data in `train/` and `test/` folders and pass them with `--data`, either as a local folder or as a dataset on the Hugging Face Hub (`hf://<user>/<dataset>/<split>`).
+Organize your data in `train/` and `test/` folders and pass them with `--data`, either as a local folder or as a dataset on the Hugging Face Hub (`hf://<user>/<dataset>/<split>`, with `--revision <branch, tag or commit>` to pin a version).
 
 ### Trying it out on public data
 
-For convenience, we provide [`zeahub/cetus-miccai-2014-polar`](https://huggingface.co/datasets/zeahub/cetus-miccai-2014-polar), a version of the public CETUS 3D echocardiography dataset resampled onto a polar (frustum) grid like the data used in the paper. Note that this is not the original version of the dataset, which is on a Cartesian grid. Note also that CETUS contains single volumes (end-diastole and end-systole) rather than sequences. For sequential data, make sure to use [SeqDiff](https://ieeexplore.ieee.org/document/10889752) for optimal performance. Finally, the hyperparameters used here were not tuned for CETUS.
+For convenience, [`zeahub/cetus-miccai-2014`](https://huggingface.co/datasets/zeahub/cetus-miccai-2014/tree/v0.1.10) (revision `v0.1.10`) stores the public CETUS 3D echocardiography dataset both on its original Cartesian grid (`data/image`) and resampled onto a polar (frustum) grid of 256 (depth) x 128 (azimuth) x 128 (elevation) like the data used in the paper (`data/image_polar`). Note that CETUS contains single volumes (end-diastole and end-systole) rather than sequences. For sequential data, make sure to use [SeqDiff](https://ieeexplore.ieee.org/document/10889752) for optimal performance. Finally, the hyperparameters used here were not tuned for CETUS.
 
 ```bash
-python train.py --data hf://zeahub/cetus-miccai-2014-polar/train --image-shape 256 48 --epochs 150 --steps-per-epoch 500 --batch-size 32
-python inference.py --data hf://zeahub/cetus-miccai-2014-polar/test --file patient39/patient39_ED.hdf5 --num-frames 1 --buffer-length 0
+python train.py --data hf://zeahub/cetus-miccai-2014/train --revision v0.1.10 --image-key image_polar --image-shape 256 128 --epochs 150 --steps-per-epoch 500 --batch-size 32
+python inference.py --data hf://zeahub/cetus-miccai-2014/test --revision v0.1.10 --image-key image_polar --file patient39/patient39_ED.hdf5 --num-frames 1 --buffer-length 0
 ```
 
 With a model trained this way, inference with the default settings (one third of the elevation planes acquired) gives:

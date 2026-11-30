@@ -35,13 +35,17 @@ from zea import log
 from zea.models.diffusion import DiffusionModel
 
 import paths
-from data import VALUES, list_files, value_range
+from data import DEFAULT_IMAGE_KEY, list_files, revision_kwargs, value_range, values_key
 
 
 @dataclass
 class Args:
     data: str = str(paths.TRAIN_DIR)
     """Local folder with hdf5 files, or ``hf://<repo>/<subdir>``."""
+    revision: Optional[str] = None
+    """Branch, tag or commit of an ``hf://`` dataset (default: the default branch)."""
+    image_key: str = DEFAULT_IMAGE_KEY
+    """Group in ``data/`` with the volumes, e.g. ``image_polar`` for the CETUS polar grid."""
     output_dir: Path = paths.TRAINED_DIFFUSION_DIR
     init_from: Optional[str] = None
     """Optional preset (local folder or ``hf://<repo>``) to fine-tune from."""
@@ -70,14 +74,17 @@ class Args:
 
 def make_dataloader(args: Args) -> zea.Dataloader:
     """Shuffled batches of single B-planes ``(batch, depth, elevation, 1)`` in [-1, 1]."""
-    files = list_files(args.data)
+    files = list_files(args.data, args.revision)
     if not files:
         raise FileNotFoundError(f"No hdf5 files found in {args.data}")
-    with zea.File(files[0], "r") as f:
-        image_range = value_range(f.dataset(VALUES).dtype, args.db_range)
+    key = values_key(args.image_key)  # (frames, depth, azimuth, elevation)
+    hf_revision = revision_kwargs(args.data, args.revision)
+    with zea.File(files[0], "r", **hf_revision) as f:
+        image_range = value_range(f.dataset(key).dtype, args.db_range)
     loader = zea.Dataloader(
         args.data,
-        key=VALUES,  # (frames, depth, azimuth, elevation)
+        key=key,
+        **hf_revision,
         additional_axes_iter=(2,),  # one sample per azimuth angle, i.e. per B-plane
         batch_size=args.batch_size,
         image_size=args.image_shape,
