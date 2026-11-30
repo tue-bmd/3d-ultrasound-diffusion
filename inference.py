@@ -36,7 +36,7 @@ from zea.models.unet import UNet
 
 import guidance  # noqa: F401  (registers the "dps_smooth_B_plane" guidance)
 import paths
-from data import load_volume, resolve_file
+from data import DEFAULT_IMAGE_KEY, load_volume, resolve_file
 from seqdiff import SeqDiff
 from utils import (
     TITLES,
@@ -61,6 +61,10 @@ SSIM_KWARGS = dict(filter_size=22, filter_sigma=3.0, k1=0.05, k2=0.09)
 class Args:
     data: str = str(paths.TEST_DIR)
     """Local folder / hdf5 file, or ``hf://<repo>/<subdir>``."""
+    revision: Optional[str] = None
+    """Branch, tag or commit of an ``hf://`` dataset (default: the default branch)."""
+    image_key: str = DEFAULT_IMAGE_KEY
+    """Group in ``data/`` with the volumes, e.g. ``image_polar`` for the CETUS polar grid."""
     file: Optional[str] = None
     """File (relative to --data) to reconstruct. A random file is picked if not set."""
     methods: List[Method] = field(default_factory=lambda: ["diffusion", "linear", "nearest"])
@@ -299,9 +303,15 @@ def main(args: Args):
 
     diffusion, supervised, image_shape, norm_range = load_models(args)
 
-    path = resolve_file(args.data, args.file, seed=args.seed)
+    path = resolve_file(args.data, args.file, seed=args.seed, revision=args.revision)
     log.info(f"Reconstructing {log.yellow(path)}")
-    volume = load_volume(path, n_frames=args.num_frames, db_range=args.db_range)
+    volume = load_volume(
+        path,
+        n_frames=args.num_frames,
+        db_range=args.db_range,
+        image_key=args.image_key,
+        revision=args.revision,
+    )
     image_shape = image_shape or tuple(volume.data.shape[2:4])  # (depth, elevation)
     clean = preprocess(volume.data, image_shape, volume.image_range, norm_range)
 
