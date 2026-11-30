@@ -46,7 +46,7 @@ Use Linux (or WSL2) with an NVIDIA GPU. Install [uv](https://docs.astral.sh/uv/)
 uv sync
 ```
 
-This creates `.venv` with zea, JAX (CUDA 12) and the other dependencies. Run scripts with `uv run python <script>.py`, or activate the environment first. A [dev container](.devcontainer/devcontainer.json) with the same setup is included.
+This creates `.venv` with zea, JAX (CUDA 12) and the other dependencies. Run scripts with `uv run python <script>.py`, or activate the environment first. A [dev container](.devcontainer/devcontainer.json) with the same setup is included; it installs the environment in `/opt/venv` instead of `.venv`.
 
 Paths to data, models and results can be set with command line flags or in a `.env` file (see [.env.example](.env.example)).
 

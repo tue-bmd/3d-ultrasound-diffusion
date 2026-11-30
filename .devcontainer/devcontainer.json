@@ -1,20 +1,31 @@
 // Python + uv dev container. JAX's CUDA libraries are installed by `uv sync` (jax[cuda12]),
 // so only an NVIDIA driver and the NVIDIA container toolkit are needed on the host.
+//
+// Runs as root, like the zea Docker image. Under rootless Docker or Podman, root in the
+// container maps to your own host user, so the workspace stays writable. Under rootful
+// Docker, files created in the container are owned by root on the host.
 {
 	"name": "3d-ultrasound-diffusion",
 	"image": "mcr.microsoft.com/devcontainers/python:3.12",
 	"runArgs": ["--gpus", "all", "--shm-size", "16g"],
+	"remoteUser": "root",
 	"containerEnv": {
 		"KERAS_BACKEND": "jax",
-		"UV_PROJECT_ENVIRONMENT": "/home/vscode/.venv"
+		// Keep the environment outside the bind-mounted workspace.
+		"UV_PROJECT_ENVIRONMENT": "/opt/venv",
+		"VIRTUAL_ENV": "/opt/venv",
+		"UV_LINK_MODE": "copy"
 	},
-	"postCreateCommand": "pip install --user uv && ~/.local/bin/uv sync",
+	"remoteEnv": {
+		"PATH": "/opt/venv/bin:${containerEnv:PATH}"
+	},
+	"postCreateCommand": "pip install uv && uv sync",
 	// Mount your dataset, e.g. (then set US3D_DATA_DIR=/data in .env):
 	// "mounts": ["source=/path/to/data,target=/data,type=bind,readonly"],
 	"customizations": {
 		"vscode": {
 			"settings": {
-				"python.defaultInterpreterPath": "/home/vscode/.venv/bin/python"
+				"python.defaultInterpreterPath": "/opt/venv/bin/python"
 			},
 			"extensions": [
 				"ms-python.python",
